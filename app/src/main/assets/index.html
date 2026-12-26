@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista de Compras</title>
+<meta name="claude:search" content="Lista de compras com prioridade de 0 a 5, em que 0 é o mais importante. Tem uma aba de estoque com o que já há em casa, e itens da lista presentes nele ficam em azul neon. Adicione itens, marque o que já comprou, mude a prioridade ou apague; a lista se ordena sozinha.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500;700&display=swap">
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--tx:#17211b;--mut:#66736b;--line:#dde3de;--ac:#1f7a4d}
+@media (prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211d;--tx:#e9efeb;--mut:#98a69d;--line:#2c3631;--ac:#4cc487}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 14px 40px}
+h1{margin:0;font-size:1.6rem}
+p{color:var(--mut);margin:4px 0 16px}
+input[type=text]{width:100%;padding:14px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx)}
+fieldset{border:0;padding:0;margin:12px 0}
+legend{color:var(--mut);font-size:.85rem;margin-bottom:6px}
+.pr{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+button,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);min-height:44px}
+.pr button{font-weight:700;border-bottom:5px solid var(--c)}
+.pr button[aria-pressed=true]{background:var(--c);color:#fff}
+.add{width:100%;background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+ul{list-style:none;padding:0;margin:18px 0}
+li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:8px 8px 8px 12px;margin-bottom:8px}
+li input{width:24px;height:24px;flex:none;accent-color:var(--ac)}
+li span{flex:1;min-width:0;overflow-wrap:anywhere}
+li.ok{opacity:.55}li.ok span{text-decoration:line-through}
+li select{padding:0 6px}
+li button{width:44px;flex:none;border:0;color:var(--mut)}
+.limpar{width:100%;color:var(--mut)}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:10px}
+#menu{width:44px;flex:none;font-size:1.4rem}
+nav{position:fixed;z-index:2;top:0;bottom:0;left:0;width:260px;max-width:80%;padding:20px 12px;display:flex;flex-direction:column;gap:8px;background:var(--card);border-right:1px solid var(--line);transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+nav.aberto{transform:none;visibility:visible}
+#fundo{position:fixed;z-index:1;inset:0;background:#0008}
+body{min-height:100vh;touch-action:pan-y}
+nav button[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+li.tem{background:#00e5ff;color:#06222b;border-color:#00e5ff;box-shadow:0 0 12px #00e5ff}
+li.tem select,li.tem button{background:transparent;color:#06222b}
+li small{display:block;font-weight:700}
+#fe{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px}
+#fe .add{grid-column:1/-1}
+input[type=number]{width:100%;font:inherit;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx)}
+#estoque li{border-left-color:#00e5ff}
+#estoque li button{border:1px solid var(--line);width:40px}
+/* tema azul com vermelhos, estilo RPG futurista */
+:root{--bg:#030916;--card:#0b1730;--tx:#eaf2ff;--mut:#97abd0;--line:#1f3f75;--ac:#1e6bff;color-scheme:dark}
+body{background:radial-gradient(circle at 50% -10%,#0a2a66,#030916 55%) fixed #030916;font-family:Rajdhani,system-ui,sans-serif;font-size:18px;font-weight:500}
+h1{font-family:Orbitron,system-ui,sans-serif;font-size:1.25rem;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 12px var(--ac)}
+input[type=text],input[type=number],button,select,li{border-radius:4px}
+input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--ac);box-shadow:0 0 12px var(--ac)}
+.add{background:linear-gradient(90deg,#0b47c9,#2f86ff);box-shadow:0 0 14px #1e6bff99;text-transform:uppercase;letter-spacing:.1em}
+li{box-shadow:inset 0 0 18px #1e6bff22;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+li.tem{clip-path:none;box-shadow:0 0 14px #00e5ff}
+#menu{border-color:var(--ac);box-shadow:0 0 10px #1e6bff88}
+nav{border-right:2px solid var(--ac);box-shadow:0 0 24px #1e6bff66}
+.zap{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:none;margin-left:auto;font-size:1.4rem;border-radius:4px;background:#25d366;color:#04210f;font-weight:700;text-decoration:none}
+#copiar{width:100%;margin-bottom:8px}
+.tudo{width:100%;min-height:56px;margin-top:16px;background:#e01b1b;border-color:#e01b1b;color:#fff;font-weight:700;font-size:1.15rem;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main>
+<header><button type="button" id="menu" aria-label="Abrir menu" aria-expanded="false">☰</button><h1 id="titulo">Lista de compras</h1><a class="zap" id="zap" target="_blank" rel="noopener">➤</a></header>
+<div id="fundo" hidden></div>
+<nav id="nav"><button type="button" id="t0">Lista de compras</button><button type="button" id="t1">Estoque</button></nav>
+<section id="compras">
+<p id="res"></p>
+<form id="f">
+<input type="text" id="item" placeholder="O que precisa comprar?" autocomplete="off" aria-label="Item" maxlength="100">
+<fieldset><legend>Prioridade (0 = mais importante)</legend><div class="pr" id="pr"></div></fieldset>
+<button class="add">Adicionar</button>
+</form>
+<ul id="lista"></ul>
+<button type="button" id="copiar">Copiar texto da lista</button>
+<button class="limpar" id="limpar">Remover itens comprados</button>
+<button type="button" class="tudo" id="tl">Limpar lista</button>
+</section>
+<section id="estoque" hidden>
+<p>O que você já tem em casa</p>
+<form id="fe">
+<input type="text" id="enome" placeholder="Item" autocomplete="off" aria-label="Item do estoque" maxlength="100">
+<input type="number" id="eqtd" value="1" min="1" inputmode="numeric" aria-label="Quantidade">
+<button class="add">Adicionar ao estoque</button>
+</form>
+<ul id="elista"></ul>
+<button type="button" class="tudo" id="te">Limpar estoque</button>
+</section>
+</main>
+<script>
+const C=['#ff1f1f','#e32929','#c52d2d','#a63030','#883232','#6a3333'],$=id=>document.getElementById(id);
+let itens=[],p=2,texto='';
+try{itens=JSON.parse(localStorage.getItem('compras'))||[]}catch(e){}
+let est=[];
+try{est=JSON.parse(localStorage.getItem('estoque'))||[]}catch(e){}
+const salvar=()=>{try{localStorage.setItem('compras',JSON.stringify(itens));localStorage.setItem('estoque',JSON.stringify(est))}catch(e){}};
+const chave=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+const noEstoque=nome=>est.find(e=>chave(e.nome)===chave(nome)&&e.q>0);
+C.forEach((c,n)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.style.setProperty('--c',c);b.onclick=()=>{p=n;marcar()};$('pr').append(b)});
+function marcar(){[...$('pr').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===p))}
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function desenhar(){
+  $('lista').replaceChildren(...[...itens].sort((a,b)=>a.ok-b.ok||a.p-b.p).map(i=>{
+    const tem=noEstoque(i.nome);
+    const li=el('li',{className:(i.ok?'ok ':'')+(tem?'tem':'')});li.style.setProperty('--c',C[i.p]);
+    const ck=el('input',{type:'checkbox',checked:i.ok,ariaLabel:'Comprado: '+i.nome,onchange:()=>{i.ok=ck.checked;atualizar()}});
+    const s=el('select',{ariaLabel:'Prioridade de '+i.nome,onchange:()=>{i.p=+s.value;atualizar()}});
+    C.forEach((_,n)=>s.add(new Option(n,n)));s.value=i.p;
+    const x=el('button',{textContent:'✕',ariaLabel:'Apagar '+i.nome,onclick:()=>{itens=itens.filter(o=>o!==i);atualizar()}});
+    const nm=el('span',{textContent:i.nome});if(tem)nm.append(el('small',{textContent:'No estoque: '+tem.q}));
+    li.append(ck,nm,s,x);return li}));
+  const f=itens.filter(i=>!i.ok).length;
+  $('res').textContent=!itens.length?'Sua lista está vazia.':f?'Falta comprar: '+f:'Tudo comprado!';
+  $('limpar').hidden=!itens.some(i=>i.ok);
+  texto=itens.filter(i=>!i.ok).sort((a,b)=>a.p-b.p).map(i=>'• '+i.nome+' (prioridade '+i.p+')').join('\n');
+  $('copiar').hidden=!texto;
+  $('copiar').textContent='Copiar texto da lista';
+  $('elista').replaceChildren(...[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>{
+    const li=el('li',{});
+    const bt=(t,rotulo,fn)=>el('button',{type:'button',textContent:t,ariaLabel:rotulo+' '+e.nome,onclick:()=>{fn();atualizar()}});
+    li.append(el('span',{textContent:e.nome}),bt('−','Diminuir',()=>e.q=Math.max(0,e.q-1)),el('b',{textContent:e.q}),bt('+','Aumentar',()=>e.q++),bt('✕','Apagar',()=>est=est.filter(o=>o!==e)));
+    return li}));
+  $('tl').hidden=!itens.length;$('te').hidden=!est.length;
+  zap();
+}
+function zap(){
+  const noE=!$('estoque').hidden;
+  const msg=noE?[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>'• '+e.nome+'\n    ◦ Quantidade: '+e.q).join('\n'):texto;
+  $('zap').hidden=!msg;
+  $('zap').href='https://wa.me/?text='+encodeURIComponent(msg);
+  $('zap').setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
+}
+function aba(n){$('compras').hidden=n!==0;$('estoque').hidden=n!==1;$('t0').setAttribute('aria-selected',n===0);$('t1').setAttribute('aria-selected',n===1);$('titulo').textContent=n?'Estoque':'Lista de compras';try{localStorage.setItem('aba',n)}catch(e){};zap()}
+function gaveta(a){$('nav').classList.toggle('aberto',a);$('fundo').hidden=!a;$('menu').setAttribute('aria-expanded',a)}
+$('menu').onclick=()=>gaveta(true);$('fundo').onclick=()=>gaveta(false);
+$('t0').onclick=()=>{aba(0);gaveta(false)};$('t1').onclick=()=>{aba(1);gaveta(false)};
+let x0=null,y0=0;
+addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))gaveta(dx>0)},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='Escape')gaveta(false)});
+$('fe').onsubmit=ev=>{ev.preventDefault();const nome=$('enome').value.trim(),q=Math.floor(+$('eqtd').value);if(!nome||!(q>0))return;
+  const ja=est.find(e=>chave(e.nome)===chave(nome));if(ja)ja.q+=q;else est.push({nome,q});
+  $('enome').value='';$('eqtd').value=1;atualizar();$('enome').focus()};
+function atualizar(){salvar();desenhar()}
+$('f').onsubmit=e=>{e.preventDefault();const nome=$('item').value.trim();if(!nome)return $('item').focus();itens.push({nome,p,ok:false});$('item').value='';atualizar();$('item').focus()};
+$('copiar').onclick=()=>navigator.clipboard.writeText(texto).then(()=>$('copiar').textContent='Copiado!').catch(()=>$('copiar').textContent='Não foi possível copiar');
+function doisToques(id,fn){const b=$(id),t=b.textContent;let espera;
+  b.onclick=()=>{if(espera){clearTimeout(espera);espera=0;b.textContent=t;fn();atualizar()}
+    else{b.textContent='Toque de novo para apagar tudo';espera=setTimeout(()=>{espera=0;b.textContent=t},3000)}}}
+doisToques('tl',()=>itens=[]);doisToques('te',()=>est=[]);
+$('limpar').onclick=()=>{itens=itens.filter(i=>!i.ok);atualizar()};
+let ini=0;try{ini=+localStorage.getItem('aba')||0}catch(e){}
+marcar();desenhar();aba(ini);
+</script>
+</body>
+</html>
