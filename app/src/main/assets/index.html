@@ -116,6 +116,7 @@ function desenhar(){
   $('res').textContent=!itens.length?'Sua lista está vazia.':f?'Falta comprar: '+f:'Tudo comprado!';
   $('limpar').hidden=!itens.some(i=>i.ok);
   texto=itens.filter(i=>!i.ok).sort((a,b)=>a.p-b.p).map(i=>'• '+i.nome+' (prioridade '+i.p+')').join('\n');
+  if(texto)texto='*LISTA DE COMPRAS*\nPrioridade de 0 a 5: quanto menor o número, mais importante.\n\n'+texto;
   $('copiar').hidden=!texto;
   $('copiar').textContent='Copiar texto da lista';
   $('elista').replaceChildren(...[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>{
@@ -128,7 +129,8 @@ function desenhar(){
 }
 function zap(){
   const noE=!$('estoque').hidden;
-  const msg=noE?[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>'• '+e.nome+'\n    ◦ Quantidade: '+e.q).join('\n'):texto;
+  let msg=noE?[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>'• '+e.nome+'\n    ◦ Quantidade: '+e.q).join('\n'):texto;
+  if(noE&&msg)msg='*ESTOQUE*\nO que já temos em casa e a quantidade de cada item.\n\n'+msg;
   $('zap').hidden=!msg;
   $('zap').href='https://wa.me/?text='+encodeURIComponent(msg);
   $('zap').setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
