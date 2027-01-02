@@ -174,7 +174,7 @@ const juntar=m=>m.linhas.length?m.titulo+'\n\n'+m.linhas.join('\n'):'';
 function zap(){
   const noE=!$('estoque').hidden,m=mensagens(noE),z=$('zap');
   z.hidden=!m.linhas.length||!$('config').hidden;
-  if(cfg.envio!=='tudo'){z.href='#';z.onclick=e=>{e.preventDefault();if(cfg.envio==='item')abrirPainel(m);else if(window.Android)Android.enviarRobo(JSON.stringify([m.titulo,...m.linhas]))}}
+  if(cfg.envio!=='tudo'){z.href='#';z.onclick=e=>{e.preventDefault();if(cfg.envio==='item')abrirPainel(m);else if(window.Android)Android.enviarRobo(JSON.stringify([m.titulo,...m.linhas.map(l=>l.replace(/^• /,''))]))}}
   else{z.href=wa(juntar(m));z.onclick=null}
   z.setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
 }
