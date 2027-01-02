@@ -102,9 +102,7 @@ h2{font-size:1.1rem;margin:18px 0 8px}
 <fieldset class="op"><legend>Como mandar</legend>
 <label><input type="radio" name="envio" value="tudo">Tudo de uma vez</label>
 <label><input type="radio" name="envio" value="imagem">Cada item como imagem</label>
-<label><input type="radio" name="envio" value="robo">Robô: cada item em texto</label></fieldset>
-<div id="robo" hidden><p>O robô precisa da permissão de acessibilidade. Envio automático vai contra as regras do WhatsApp e pode restringir seu número. Depois de tocar em ➤, escolha uma só conversa, toque na seta e não mexa no celular até o aviso de conclusão.</p>
-<button type="button" class="larga" id="permitir">Abrir permissão de acessibilidade</button></div>
+</fieldset>
 <fieldset class="op"><legend>Quantidade do estoque no texto</legend>
 <label><input type="radio" name="qtd" value="baixo">Embaixo do item</label>
 <label><input type="radio" name="qtd" value="lado">Ao lado do item</label></fieldset>
@@ -160,7 +158,7 @@ function desenhar(){
 }
 let cfg={envio:'tudo',qtd:'baixo'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('config')))}catch(e){}
-if(!['tudo','imagem','robo'].includes(cfg.envio))cfg.envio='tudo';
+if(!['tudo','imagem'].includes(cfg.envio))cfg.envio='tudo';
 const wa=t=>'https://wa.me/?text='+encodeURIComponent(t);
 function mensagens(noE){
   if(noE)return{titulo:'*ESTOQUE*\nO que já temos em casa e a quantidade de cada item.',
@@ -200,16 +198,13 @@ function cartao(titulo,linha,noE){
 }
 function enviarSeparado(noE,m){
   if(!window.Android){$('aviso').textContent='';alertar('Esse modo só funciona no app instalado');return}
-  if(cfg.envio==='robo'){Android.enviarRobo(JSON.stringify([m.titulo,...m.linhas]));return}
   if(m.linhas.length>30){alertar('Imagens: no máximo 30 itens por envio');return}
   Android.enviarImagens(JSON.stringify(m.linhas.map(l=>cartao(m.titulo,l,noE))));
 }
 function alertar(t){const b=$('alerta');b.textContent=t;b.hidden=false;setTimeout(()=>b.hidden=true,3500)}
-function mostrarRobo(){$('robo').hidden=cfg.envio!=='robo'}
-$('permitir').onclick=()=>window.Android?Android.abrirAcessibilidade():alertar('Só funciona no app instalado');
 for(const r of document.querySelectorAll('input[type=radio]')){
   r.checked=cfg[r.name]===r.value;
-  r.onchange=()=>{cfg[r.name]=r.value;mostrarRobo();try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
+  r.onchange=()=>{cfg[r.name]=r.value;try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
 }
 function copiarTexto(t,bt){navigator.clipboard.writeText(t).then(()=>bt.textContent='Copiado!').catch(()=>bt.textContent='Segure no texto para copiar')}
 $('gerar').onclick=()=>{const c=JSON.stringify({compras:itens,estoque:est});$('codigo').value=c;$('zcod').href=wa(c);$('ccod').textContent='Copiar código';$('saida').hidden=false};
@@ -244,7 +239,7 @@ function doisToques(id,fn){const b=$(id),t=b.textContent;let espera;
 doisToques('tl',()=>itens=[]);doisToques('te',()=>est=[]);
 $('limpar').onclick=()=>{itens=itens.filter(i=>!i.ok);atualizar()};
 let ini=0;try{ini=[0,1,2].includes(+localStorage.getItem('aba'))?+localStorage.getItem('aba'):0}catch(e){}
-marcar();mostrarRobo();desenhar();aba(ini);
+marcar();desenhar();aba(ini);
 </script>
 </body>
 </html>

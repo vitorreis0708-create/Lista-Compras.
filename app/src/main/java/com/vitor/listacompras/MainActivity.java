@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.net.Uri;
-import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.content.Intent;
@@ -54,12 +53,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        RoboEnvio.cancelar();
-    }
-
     private void avisar(String texto) {
         runOnUiThread(() -> Toast.makeText(this, texto, Toast.LENGTH_LONG).show());
     }
@@ -76,11 +69,6 @@ public class MainActivity extends Activity {
         }
         Toast.makeText(this, "WhatsApp não encontrado", Toast.LENGTH_LONG).show();
         return false;
-    }
-
-    private boolean roboAtivo() {
-        String ativos = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return ativos != null && ativos.contains(getPackageName() + "/");
     }
 
     /** Funções que a tela (index.html) pode chamar. */
@@ -112,32 +100,5 @@ public class MainActivity extends Activity {
             }
         }
 
-        @JavascriptInterface
-        public void enviarRobo(String json) {
-            try {
-                JSONArray lista = new JSONArray(json);
-                ArrayList<String> mensagens = new ArrayList<>();
-                for (int i = 0; i < lista.length(); i++) mensagens.add(lista.getString(i));
-                if (mensagens.isEmpty()) return;
-                runOnUiThread(() -> {
-                    if (!roboAtivo()) {
-                        avisar("Ative a permissão em Ajustes antes de usar o robô");
-                        return;
-                    }
-                    Intent envio = new Intent(Intent.ACTION_SEND);
-                    envio.setType("text/plain");
-                    envio.putExtra(Intent.EXTRA_TEXT, mensagens.get(0));
-                    RoboEnvio.preparar(mensagens);
-                    if (!abrirWhats(envio)) RoboEnvio.cancelar();
-                });
-            } catch (JSONException e) {
-                avisar("Não foi possível preparar o envio");
-            }
-        }
-
-        @JavascriptInterface
-        public void abrirAcessibilidade() {
-            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        }
     }
 }
