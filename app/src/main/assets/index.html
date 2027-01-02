@@ -57,16 +57,26 @@ li{box-shadow:inset 0 0 18px #1e6bff22;clip-path:polygon(0 0,calc(100% - 12px) 0
 li.tem{clip-path:none;box-shadow:0 0 14px #00e5ff}
 #menu{border-color:var(--ac);box-shadow:0 0 10px #1e6bff88}
 nav{border-right:2px solid var(--ac);box-shadow:0 0 24px #1e6bff66}
+.zap.larga{width:100%;font-size:1rem}
 .zap{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:none;margin-left:auto;font-size:1.4rem;border-radius:4px;background:#25d366;color:#04210f;font-weight:700;text-decoration:none}
 #copiar{width:100%;margin-bottom:8px}
 .tudo{width:100%;min-height:56px;margin-top:16px;background:#e01b1b;border-color:#e01b1b;color:#fff;font-weight:700;font-size:1.15rem;text-transform:uppercase}
+fieldset.op{margin:0 0 14px}
+.op label{display:flex;align-items:center;gap:10px;min-height:44px}
+.op input{width:22px;height:22px;accent-color:var(--ac)}
+textarea{width:100%;min-height:90px;margin-bottom:8px;padding:10px;font:14px monospace;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:4px}
+.larga{width:100%;margin-bottom:8px}
+h2{font-size:1.1rem;margin:18px 0 8px}
+#painel{position:fixed;z-index:3;inset:0;overflow:auto;padding:20px 14px;background:var(--bg)}
+#painel li span{white-space:pre-line}
+#painel li a{margin:0}
 </style>
 </head>
 <body>
 <main>
 <header><button type="button" id="menu" aria-label="Abrir menu" aria-expanded="false">☰</button><h1 id="titulo">Lista de compras</h1><a class="zap" id="zap" target="_blank" rel="noopener">➤</a></header>
 <div id="fundo" hidden></div>
-<nav id="nav"><button type="button" id="t0">Lista de compras</button><button type="button" id="t1">Estoque</button></nav>
+<nav id="nav"><button type="button" id="t0">Lista de compras</button><button type="button" id="t1">Estoque</button><button type="button" id="t2">Configurações</button></nav>
 <section id="compras">
 <p id="res"></p>
 <form id="f">
@@ -89,7 +99,28 @@ nav{border-right:2px solid var(--ac);box-shadow:0 0 24px #1e6bff66}
 <ul id="elista"></ul>
 <button type="button" class="tudo" id="te">Limpar estoque</button>
 </section>
+<section id="config" hidden>
+<h2>Envio pelo WhatsApp</h2>
+<fieldset class="op"><legend>Como mandar</legend>
+<label><input type="radio" name="envio" value="tudo">Tudo de uma vez</label>
+<label><input type="radio" name="envio" value="item">Item por item</label></fieldset>
+<fieldset class="op"><legend>Quantidade do estoque no texto</legend>
+<label><input type="radio" name="qtd" value="baixo">Embaixo do item</label>
+<label><input type="radio" name="qtd" value="lado">Ao lado do item</label></fieldset>
+<h2>Exportar</h2>
+<p>Gera um código com a lista e o estoque para outra pessoa importar.</p>
+<button type="button" class="larga" id="gerar">Gerar código</button>
+<div id="saida" hidden><textarea id="codigo" readonly aria-label="Código gerado"></textarea>
+<button type="button" class="larga" id="ccod">Copiar código</button>
+<a class="zap larga" id="zcod" target="_blank" rel="noopener">Enviar código pelo WhatsApp</a></div>
+<h2>Importar</h2>
+<p>Cole o código recebido. Os itens são juntados aos seus; nada é apagado.</p>
+<textarea id="entrada" aria-label="Código para importar"></textarea>
+<button type="button" class="add" id="importar">Importar</button>
+<p id="aviso" role="status"></p>
+</section>
 </main>
+<div id="painel" hidden><button type="button" class="larga" id="fechar">Fechar</button><p>Toque em ➤ em cada item para enviar.</p><ul id="plista"></ul></div>
 <script>
 const C=['#ff1f1f','#e32929','#c52d2d','#a63030','#883232','#6a3333'],$=id=>document.getElementById(id);
 let itens=[],p=2,texto='';
@@ -115,8 +146,7 @@ function desenhar(){
   const f=itens.filter(i=>!i.ok).length;
   $('res').textContent=!itens.length?'Sua lista está vazia.':f?'Falta comprar: '+f:'Tudo comprado!';
   $('limpar').hidden=!itens.some(i=>i.ok);
-  texto=itens.filter(i=>!i.ok).sort((a,b)=>a.p-b.p).map(i=>'• '+i.nome+' (prioridade '+i.p+')').join('\n');
-  if(texto)texto='*LISTA DE COMPRAS*\nPrioridade de 0 a 5: quanto menor o número, mais importante.\n\n'+texto;
+  texto=juntar(mensagens(false));
   $('copiar').hidden=!texto;
   $('copiar').textContent='Copiar texto da lista';
   $('elista').replaceChildren(...[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>{
@@ -127,18 +157,52 @@ function desenhar(){
   $('tl').hidden=!itens.length;$('te').hidden=!est.length;
   zap();
 }
-function zap(){
-  const noE=!$('estoque').hidden;
-  let msg=noE?[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>'• '+e.nome+'\n    ◦ Quantidade: '+e.q).join('\n'):texto;
-  if(noE&&msg)msg='*ESTOQUE*\nO que já temos em casa e a quantidade de cada item.\n\n'+msg;
-  $('zap').hidden=!msg;
-  $('zap').href='https://wa.me/?text='+encodeURIComponent(msg);
-  $('zap').setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
+let cfg={envio:'tudo',qtd:'baixo'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('config')))}catch(e){}
+const wa=t=>'https://wa.me/?text='+encodeURIComponent(t);
+function mensagens(noE){
+  if(noE)return{titulo:'*ESTOQUE*\nO que já temos em casa e a quantidade de cada item.',
+    linhas:[...est].sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(e=>'• '+e.nome+(cfg.qtd==='lado'?' — Quantidade: ':'\n    ◦ Quantidade: ')+e.q)};
+  return{titulo:'*LISTA DE COMPRAS*\nPrioridade de 0 a 5: quanto menor o número, mais importante.',
+    linhas:itens.filter(i=>!i.ok).sort((a,b)=>a.p-b.p).map(i=>'• '+i.nome+' (prioridade '+i.p+')')};
 }
-function aba(n){$('compras').hidden=n!==0;$('estoque').hidden=n!==1;$('t0').setAttribute('aria-selected',n===0);$('t1').setAttribute('aria-selected',n===1);$('titulo').textContent=n?'Estoque':'Lista de compras';try{localStorage.setItem('aba',n)}catch(e){};zap()}
+const juntar=m=>m.linhas.length?m.titulo+'\n\n'+m.linhas.join('\n'):'';
+function zap(){
+  const noE=!$('estoque').hidden,m=mensagens(noE),z=$('zap');
+  z.hidden=!m.linhas.length||!$('config').hidden;
+  if(cfg.envio==='item'){z.href='#';z.onclick=e=>{e.preventDefault();abrirPainel(m)}}
+  else{z.href=wa(juntar(m));z.onclick=null}
+  z.setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
+}
+function abrirPainel(m){
+  $('plista').replaceChildren(...m.linhas.map(l=>{
+    const li=el('li',{}),a=el('a',{className:'zap',textContent:'➤',target:'_blank',rel:'noopener',href:wa(m.titulo+'\n\n'+l)});
+    a.setAttribute('aria-label','Enviar '+l);a.onclick=()=>a.textContent='✓';
+    li.append(el('span',{textContent:l.slice(2)}),a);return li}));
+  $('painel').hidden=false;
+}
+$('fechar').onclick=()=>$('painel').hidden=true;
+for(const r of document.querySelectorAll('input[type=radio]')){
+  r.checked=cfg[r.name]===r.value;
+  r.onchange=()=>{cfg[r.name]=r.value;try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
+}
+function copiarTexto(t,bt){navigator.clipboard.writeText(t).then(()=>bt.textContent='Copiado!').catch(()=>bt.textContent='Segure no texto para copiar')}
+$('gerar').onclick=()=>{const c=JSON.stringify({compras:itens,estoque:est});$('codigo').value=c;$('zcod').href=wa(c);$('ccod').textContent='Copiar código';$('saida').hidden=false};
+$('ccod').onclick=()=>copiarTexto($('codigo').value,$('ccod'));
+$('importar').onclick=()=>{
+  let d;const t=$('entrada').value;
+  try{d=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){}
+  const nomeOk=x=>x&&typeof x.nome==='string'&&x.nome.trim()&&x.nome.length<=100;
+  if(!d||!Array.isArray(d.compras)||!Array.isArray(d.estoque)){$('aviso').textContent='Código inválido. Cole o código inteiro.';return}
+  const lc=d.compras.filter(x=>nomeOk(x)&&Number.isInteger(x.p)&&x.p>=0&&x.p<=5),le=d.estoque.filter(x=>nomeOk(x)&&Number.isInteger(x.q)&&x.q>=0);
+  for(const x of lc){const ja=itens.find(i=>chave(i.nome)===chave(x.nome)),n={nome:x.nome.trim(),p:x.p,ok:!!x.ok};if(ja)Object.assign(ja,n);else itens.push(n)}
+  for(const x of le){const ja=est.find(e=>chave(e.nome)===chave(x.nome));if(ja)ja.q=x.q;else est.push({nome:x.nome.trim(),q:x.q})}
+  atualizar();$('entrada').value='';$('aviso').textContent='Importado: '+lc.length+' da lista e '+le.length+' do estoque.';
+};
+function aba(n){['compras','estoque','config'].forEach((id,i)=>{$(id).hidden=n!==i;$('t'+i).setAttribute('aria-selected',n===i)});$('titulo').textContent=['Lista de compras','Estoque','Ajustes'][n];try{localStorage.setItem('aba',n)}catch(e){};zap()}
 function gaveta(a){$('nav').classList.toggle('aberto',a);$('fundo').hidden=!a;$('menu').setAttribute('aria-expanded',a)}
 $('menu').onclick=()=>gaveta(true);$('fundo').onclick=()=>gaveta(false);
-$('t0').onclick=()=>{aba(0);gaveta(false)};$('t1').onclick=()=>{aba(1);gaveta(false)};
+$('t0').onclick=()=>{aba(0);gaveta(false)};$('t1').onclick=()=>{aba(1);gaveta(false)};$('t2').onclick=()=>{aba(2);gaveta(false)};
 let x0=null,y0=0;
 addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))gaveta(dx>0)},{passive:true});
@@ -154,7 +218,7 @@ function doisToques(id,fn){const b=$(id),t=b.textContent;let espera;
     else{b.textContent='Toque de novo para apagar tudo';espera=setTimeout(()=>{espera=0;b.textContent=t},3000)}}}
 doisToques('tl',()=>itens=[]);doisToques('te',()=>est=[]);
 $('limpar').onclick=()=>{itens=itens.filter(i=>!i.ok);atualizar()};
-let ini=0;try{ini=+localStorage.getItem('aba')||0}catch(e){}
+let ini=0;try{ini=[0,1,2].includes(+localStorage.getItem('aba'))?+localStorage.getItem('aba'):0}catch(e){}
 marcar();desenhar();aba(ini);
 </script>
 </body>
