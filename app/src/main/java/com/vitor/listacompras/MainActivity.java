@@ -2,6 +2,8 @@ package com.vitor.listacompras;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -12,7 +14,11 @@ import android.widget.Toast;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Scanner;
+
+import org.json.JSONArray;
+import org.json.JSONException;
 
 public class MainActivity extends Activity {
     @Override
@@ -22,6 +28,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.rgb(3, 9, 22));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.addJavascriptInterface(new Ponte(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest pedido) {
@@ -39,6 +46,66 @@ public class MainActivity extends Activity {
             web.loadDataWithBaseURL("https://lista.app/", s.next(), "text/html", "UTF-8", null);
         } catch (IOException e) {
             Toast.makeText(this, "Erro ao abrir o app", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        RoboEnvio.cancelar();
+    }
+
+    private void avisar(String texto) {
+        runOnUiThread(() -> Toast.makeText(this, texto, Toast.LENGTH_LONG).show());
+    }
+
+    private boolean abrirWhats(Intent envio) {
+        for (String pacote : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                envio.setPackage(pacote);
+                startActivity(envio);
+                return true;
+            } catch (ActivityNotFoundException e) {
+                // tenta o próximo
+            }
+        }
+        Toast.makeText(this, "WhatsApp não encontrado", Toast.LENGTH_LONG).show();
+        return false;
+    }
+
+    private boolean roboAtivo() {
+        String ativos = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return ativos != null && ativos.contains(getPackageName() + "/");
+    }
+
+    /** Funções que a tela (index.html) pode chamar. */
+    private class Ponte {
+        @JavascriptInterface
+        public void enviarRobo(String json) {
+            try {
+                JSONArray lista = new JSONArray(json);
+                ArrayList<String> mensagens = new ArrayList<>();
+                for (int i = 0; i < lista.length(); i++) mensagens.add(lista.getString(i));
+                if (mensagens.isEmpty()) return;
+                runOnUiThread(() -> {
+                    if (!roboAtivo()) {
+                        avisar("Ative a permissão em Ajustes antes de usar o robô");
+                        return;
+                    }
+                    Intent envio = new Intent(Intent.ACTION_SEND);
+                    envio.setType("text/plain");
+                    envio.putExtra(Intent.EXTRA_TEXT, mensagens.get(0));
+                    RoboEnvio.preparar(mensagens);
+                    if (!abrirWhats(envio)) RoboEnvio.cancelar();
+                });
+            } catch (JSONException e) {
+                avisar("Não foi possível preparar o envio");
+            }
+        }
+
+        @JavascriptInterface
+        public void abrirAcessibilidade() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
     }
 }

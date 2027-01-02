@@ -103,7 +103,11 @@ h2{font-size:1.1rem;margin:18px 0 8px}
 <h2>Envio pelo WhatsApp</h2>
 <fieldset class="op"><legend>Como mandar</legend>
 <label><input type="radio" name="envio" value="tudo">Tudo de uma vez</label>
-<label><input type="radio" name="envio" value="item">Item por item</label></fieldset>
+<label><input type="radio" name="envio" value="item">Item por item</label>
+<label><input type="radio" name="envio" value="robo">Robô: envia sozinho, item por item</label></fieldset>
+<div id="robo" hidden><p>O robô precisa da permissão de acessibilidade. Envio automático vai contra as regras do WhatsApp e pode restringir seu número. Depois de tocar em ➤, escolha uma só conversa, toque na seta e não mexa no celular até o aviso de conclusão.</p>
+<button type="button" class="larga" id="permitir">Abrir permissão de acessibilidade</button></div>
+
 <fieldset class="op"><legend>Quantidade do estoque no texto</legend>
 <label><input type="radio" name="qtd" value="baixo">Embaixo do item</label>
 <label><input type="radio" name="qtd" value="lado">Ao lado do item</label></fieldset>
@@ -170,7 +174,7 @@ const juntar=m=>m.linhas.length?m.titulo+'\n\n'+m.linhas.join('\n'):'';
 function zap(){
   const noE=!$('estoque').hidden,m=mensagens(noE),z=$('zap');
   z.hidden=!m.linhas.length||!$('config').hidden;
-  if(cfg.envio==='item'){z.href='#';z.onclick=e=>{e.preventDefault();abrirPainel(m)}}
+  if(cfg.envio!=='tudo'){z.href='#';z.onclick=e=>{e.preventDefault();if(cfg.envio==='item')abrirPainel(m);else if(window.Android)Android.enviarRobo(JSON.stringify([m.titulo,...m.linhas]))}}
   else{z.href=wa(juntar(m));z.onclick=null}
   z.setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
 }
@@ -182,9 +186,11 @@ function abrirPainel(m){
   $('painel').hidden=false;
 }
 $('fechar').onclick=()=>$('painel').hidden=true;
+function mostrarRobo(){$('robo').hidden=cfg.envio!=='robo'}
+$('permitir').onclick=()=>window.Android&&Android.abrirAcessibilidade();
 for(const r of document.querySelectorAll('input[type=radio]')){
   r.checked=cfg[r.name]===r.value;
-  r.onchange=()=>{cfg[r.name]=r.value;try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
+  r.onchange=()=>{cfg[r.name]=r.value;mostrarRobo();try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
 }
 function copiarTexto(t,bt){navigator.clipboard.writeText(t).then(()=>bt.textContent='Copiado!').catch(()=>bt.textContent='Segure no texto para copiar')}
 $('gerar').onclick=()=>{const c=JSON.stringify({compras:itens,estoque:est});$('codigo').value=c;$('zcod').href=wa(c);$('ccod').textContent='Copiar código';$('saida').hidden=false};
@@ -219,7 +225,7 @@ function doisToques(id,fn){const b=$(id),t=b.textContent;let espera;
 doisToques('tl',()=>itens=[]);doisToques('te',()=>est=[]);
 $('limpar').onclick=()=>{itens=itens.filter(i=>!i.ok);atualizar()};
 let ini=0;try{ini=[0,1,2].includes(+localStorage.getItem('aba'))?+localStorage.getItem('aba'):0}catch(e){}
-marcar();desenhar();aba(ini);
+marcar();mostrarRobo();desenhar();aba(ini);
 </script>
 </body>
 </html>

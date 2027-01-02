@@ -1,7 +1,7 @@
-name: Gerar APK
+name: Gerar APK com robo
 on:
   push:
-    branches: [main]
+    branches: [robo]
   workflow_dispatch:
 jobs:
   apk:
@@ -16,8 +16,8 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk "Lista de Compras.apk"
+      - run: cp app/build/outputs/apk/debug/app-debug.apk "Lista de Compras com robo.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: Lista de Compras
-          path: Lista de Compras.apk
+          name: Lista de Compras com robo
+          path: Lista de Compras com robo.apk
