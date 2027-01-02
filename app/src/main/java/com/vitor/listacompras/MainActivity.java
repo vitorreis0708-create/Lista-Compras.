@@ -52,7 +52,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        RoboEnvio.cancelar();
+        String resultado = RoboEnvio.encerrar();
+        if (resultado != null) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Robô (versão 1.7)")
+                    .setMessage(resultado)
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
     }
 
     private void avisar(String texto) {

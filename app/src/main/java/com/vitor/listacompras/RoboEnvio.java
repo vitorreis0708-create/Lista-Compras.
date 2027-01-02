@@ -23,6 +23,8 @@ public class RoboEnvio extends AccessibilityService {
     private static int tentativas;
     private static long foraDesde;
     private static String etapa = "";
+    private static String relatorio;
+    private static boolean ligado;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -39,6 +41,18 @@ public class RoboEnvio extends AccessibilityService {
 
     static synchronized void cancelar() { fila.clear(); }
 
+    /** Resultado do último envio, para o app mostrar quando você voltar. */
+    static synchronized String encerrar() {
+        if (!fila.isEmpty()) {
+            relatorio = "Enviadas " + atual + " de " + fila.size() + ". Última etapa: " + etapa
+                    + (ligado ? "" : " (o serviço não está rodando)");
+            fila.clear();
+        }
+        String r = relatorio;
+        relatorio = null;
+        return r;
+    }
+
     private final Runnable passo = new Runnable() {
         @Override public void run() {
             avancar();
@@ -47,16 +61,17 @@ public class RoboEnvio extends AccessibilityService {
     };
 
     @Override protected void onServiceConnected() {
+        ligado = true;
         handler.removeCallbacks(passo);
         handler.post(passo);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
-    @Override public void onInterrupt() { cancelar(); }
+    @Override public void onInterrupt() { }
 
     @Override public void onDestroy() {
         handler.removeCallbacks(passo);
-        cancelar();
+        ligado = false;
         super.onDestroy();
     }
 
@@ -82,6 +97,7 @@ public class RoboEnvio extends AccessibilityService {
             foraDesde = 0;
             AccessibilityNodeInfo campo = achar(raiz, pacote + ":id/entry");
             AccessibilityNodeInfo nome = achar(raiz, pacote + ":id/conversation_contact_name");
+            if (campo != null) campo.refresh(); // evita ler texto antigo guardado pelo Android
             if (campo == null || nome == null || nome.getText() == null) {
                 etapa = "campo de mensagem não encontrado";
                 return;
@@ -139,6 +155,7 @@ public class RoboEnvio extends AccessibilityService {
     }
 
     private void parar(String aviso) {
+        relatorio = aviso;
         fila.clear();
         Toast.makeText(this, aviso, Toast.LENGTH_LONG).show();
     }
