@@ -67,7 +67,9 @@ fieldset.op{margin:0 0 14px}
 textarea{width:100%;min-height:90px;margin-bottom:8px;padding:10px;font:14px monospace;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:4px}
 .larga{width:100%;margin-bottom:8px}
 h2{font-size:1.1rem;margin:18px 0 8px}
-#alerta{position:fixed;z-index:3;left:14px;right:14px;bottom:20px;padding:14px;background:var(--card);border:2px solid var(--ac);border-radius:4px;text-align:center}
+#painel{position:fixed;z-index:3;inset:0;overflow:auto;padding:20px 14px;background:var(--bg)}
+#painel li span{white-space:pre-line}
+#painel li a{margin:0}
 </style>
 </head>
 <body>
@@ -101,8 +103,7 @@ h2{font-size:1.1rem;margin:18px 0 8px}
 <h2>Envio pelo WhatsApp</h2>
 <fieldset class="op"><legend>Como mandar</legend>
 <label><input type="radio" name="envio" value="tudo">Tudo de uma vez</label>
-<label><input type="radio" name="envio" value="imagem">Cada item como imagem</label>
-</fieldset>
+<label><input type="radio" name="envio" value="item">Item por item</label></fieldset>
 <fieldset class="op"><legend>Quantidade do estoque no texto</legend>
 <label><input type="radio" name="qtd" value="baixo">Embaixo do item</label>
 <label><input type="radio" name="qtd" value="lado">Ao lado do item</label></fieldset>
@@ -119,7 +120,7 @@ h2{font-size:1.1rem;margin:18px 0 8px}
 <p id="aviso" role="status"></p>
 </section>
 </main>
-<div id="alerta" role="status" hidden></div>
+<div id="painel" hidden><button type="button" class="larga" id="fechar">Fechar</button><p>Toque em ➤ em cada item para enviar.</p><ul id="plista"></ul></div>
 <script>
 const C=['#ff1f1f','#e32929','#c52d2d','#a63030','#883232','#6a3333'],$=id=>document.getElementById(id);
 let itens=[],p=2,texto='';
@@ -158,7 +159,6 @@ function desenhar(){
 }
 let cfg={envio:'tudo',qtd:'baixo'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('config')))}catch(e){}
-if(!['tudo','imagem'].includes(cfg.envio))cfg.envio='tudo';
 const wa=t=>'https://wa.me/?text='+encodeURIComponent(t);
 function mensagens(noE){
   if(noE)return{titulo:'*ESTOQUE*\nO que já temos em casa e a quantidade de cada item.',
@@ -170,38 +170,18 @@ const juntar=m=>m.linhas.length?m.titulo+'\n\n'+m.linhas.join('\n'):'';
 function zap(){
   const noE=!$('estoque').hidden,m=mensagens(noE),z=$('zap');
   z.hidden=!m.linhas.length||!$('config').hidden;
-  if(cfg.envio!=='tudo'){z.href='#';z.onclick=e=>{e.preventDefault();enviarSeparado(noE,m)}}
+  if(cfg.envio==='item'){z.href='#';z.onclick=e=>{e.preventDefault();abrirPainel(m)}}
   else{z.href=wa(juntar(m));z.onclick=null}
   z.setAttribute('aria-label','Enviar '+(noE?'estoque':'lista de compras')+' pelo WhatsApp');
 }
-function cartao(titulo,linha,noE){
-  const c=document.createElement('canvas'),x=c.getContext('2d');c.width=720;
-  const fonte='bold 52px sans-serif';x.font=fonte;
-  const linhas=[];
-  for(const parte of linha.split('\n')){
-    let atual='';
-    for(const letra of parte.replace(/^\s*[•◦]\s*/,'')){
-      if(x.measureText(atual+letra).width>640){const e=atual.lastIndexOf(' ');
-        if(e>0){linhas.push(atual.slice(0,e));atual=atual.slice(e+1)}else{linhas.push(atual);atual=''}}
-      atual+=letra}
-    linhas.push(atual);
-  }
-  c.height=200+linhas.length*66;
-  x.fillStyle='#0b1730';x.fillRect(0,0,c.width,c.height);
-  x.fillStyle=noE?'#00e5ff':'#ff1f1f';x.fillRect(0,0,16,c.height);
-  x.fillStyle='#97abd0';x.font='32px sans-serif';
-  x.fillText(noE?'ESTOQUE':'LISTA DE COMPRAS',44,62);
-  if(!noE)x.fillText('Prioridade: 0 = mais importante',44,c.height-34);
-  x.fillStyle='#eaf2ff';x.font=fonte;
-  linhas.forEach((l,n)=>x.fillText(l,44,140+n*66));
-  return c.toDataURL('image/png').split(',')[1];
+function abrirPainel(m){
+  $('plista').replaceChildren(...m.linhas.map(l=>{
+    const li=el('li',{}),a=el('a',{className:'zap',textContent:'➤',target:'_blank',rel:'noopener',href:wa(m.titulo+'\n\n'+l)});
+    a.setAttribute('aria-label','Enviar '+l);a.onclick=()=>a.textContent='✓';
+    li.append(el('span',{textContent:l.slice(2)}),a);return li}));
+  $('painel').hidden=false;
 }
-function enviarSeparado(noE,m){
-  if(!window.Android){$('aviso').textContent='';alertar('Esse modo só funciona no app instalado');return}
-  if(m.linhas.length>30){alertar('Imagens: no máximo 30 itens por envio');return}
-  Android.enviarImagens(JSON.stringify(m.linhas.map(l=>cartao(m.titulo,l,noE))));
-}
-function alertar(t){const b=$('alerta');b.textContent=t;b.hidden=false;setTimeout(()=>b.hidden=true,3500)}
+$('fechar').onclick=()=>$('painel').hidden=true;
 for(const r of document.querySelectorAll('input[type=radio]')){
   r.checked=cfg[r.name]===r.value;
   r.onchange=()=>{cfg[r.name]=r.value;try{localStorage.setItem('config',JSON.stringify(cfg))}catch(e){}};
