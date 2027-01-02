@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         String resultado = RoboEnvio.encerrar();
         if (resultado != null) {
             new android.app.AlertDialog.Builder(this)
-                    .setTitle("Robô (versão 1.7)")
+                    .setTitle("Robô (versão 1.8)")
                     .setMessage(resultado)
                     .setPositiveButton("OK", null)
                     .show();

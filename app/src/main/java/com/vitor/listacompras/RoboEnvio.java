@@ -99,7 +99,11 @@ public class RoboEnvio extends AccessibilityService {
             AccessibilityNodeInfo nome = achar(raiz, pacote + ":id/conversation_contact_name");
             if (campo != null) campo.refresh(); // evita ler texto antigo guardado pelo Android
             if (campo == null || nome == null || nome.getText() == null) {
-                etapa = "campo de mensagem não encontrado";
+                java.util.LinkedHashSet<String> nomes = new java.util.LinkedHashSet<>();
+                listar(raiz, nomes, 0);
+                etapa = "tela não reconhecida (campo " + (campo == null ? "não" : "sim")
+                        + ", nome " + (nome == null || nome.getText() == null ? "não" : "sim")
+                        + ").\nNa tela: " + nomes;
                 return;
             }
             String conversa = nome.getText().toString();
@@ -147,6 +151,14 @@ public class RoboEnvio extends AccessibilityService {
     /** Compara só letras e números, porque o WhatsApp pode ajustar marcadores e espaços. */
     private static String limpo(String t) {
         return t.replaceAll("[^\\p{L}\\p{N}]", "");
+    }
+
+    /** Só os identificadores das partes da tela do WhatsApp, sem nenhum texto das conversas. */
+    private static void listar(AccessibilityNodeInfo no, java.util.Set<String> nomes, int nivel) {
+        if (no == null || nivel > 30 || nomes.size() >= 30) return;
+        String id = no.getViewIdResourceName();
+        if (id != null) nomes.add(id.substring(id.indexOf('/') + 1));
+        for (int i = 0; i < no.getChildCount(); i++) listar(no.getChild(i), nomes, nivel + 1);
     }
 
     private static AccessibilityNodeInfo achar(AccessibilityNodeInfo raiz, String id) {
